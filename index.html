@@ -2010,6 +2010,7 @@ function parseLines(L){
 }
 /* ================= v4: TÀI KHOẢN, MÃ BÀI, HỌC SINH, QUẢN TRỊ ================= */
 const ADMIN_SEED={"salt":"51aa8e826313a32e245497d0e3544562","hash":"ba6888b4aaccf278e4f83180a5c2ac2678471fd2dc6b1ccfcb71048679447063"}; // chỉ dùng cho chế độ thử trên máy; dữ liệu chung được tạo riêng
+const MAX_SETS=20; /* số bài tối đa admin được đăng (gồm cả bản nháp) */
 let ST=null,ME=null,CUR=null;
 const ADM={tab:'sets',sets:[],res:[],acc:[],drafts:[],rf:'all'};
 const p2=n=>String(n).padStart(2,'0'),fmtT=s=>Math.floor(s/60)+'p'+p2(s%60)+'s',fmtD=t=>{const d=new Date(t);return p2(d.getDate())+'/'+p2(d.getMonth()+1)+' '+p2(d.getHours())+':'+p2(d.getMinutes())};
@@ -2179,7 +2180,7 @@ function admView(){
   const B=$('#admbody');
   if(ADM.tab=='sets'){
     const n=ADM.sets.length,cnt={};ADM.res.forEach(r=>cnt[r.code]=(cnt[r.code]||0)+1);
-    B.innerHTML=`<div class="set"><div class="hl"><h3>Đăng đề mới · ${n}/6 bài</h3><label class="btn p">＋ Chọn file Word<input type="file" id="docx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden></label></div>
+    B.innerHTML=`<div class="set"><div class="hl"><h3>Đăng đề mới · ${n}/${MAX_SETS} bài</h3><label class="btn p">＋ Chọn file Word<input type="file" id="docx" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden></label></div>
     <div id="dz" class="dz">Kéo file .docx vào đây. Mỗi file thành một bài với mã 6 số riêng.</div>
     <div class="drafts" id="drafts"></div>
     <details class="guide"><summary>Cách soạn file Word để ứng dụng đọc đúng</summary>
@@ -2234,7 +2235,7 @@ async function addFiles(fs){
   if(!fs.length){toast('Chỉ nhận file Word .docx');return}
   if(!window.mammoth){toast('Chưa tải được bộ đọc Word. Kiểm tra mạng rồi mở lại trang.');return}
   for(const f of fs){
-    if(ADM.sets.length+ADM.drafts.length>=6){toast('Tối đa 6 bài. Hãy xoá bớt bài cũ trước.');break}
+    if(ADM.sets.length+ADM.drafts.length>=MAX_SETS){toast('Tối đa '+MAX_SETS+' bài. Hãy xoá bớt bài cũ trước.');break}
     try{
       const r=await mammoth.convertToHtml({arrayBuffer:await f.arrayBuffer()},{styleMap:['u => u']});
       const P=parseLines(htmlToLines(r.value));
@@ -2274,7 +2275,7 @@ async function publish(i,btn){
   const d=ADM.drafts[i];if(!d)return;
   btn.disabled=true;
   try{
-    if((await ST.list('sets')).length>=6){toast('Đã đủ 6 bài. Hãy xoá bớt một bài.');return}
+    if((await ST.list('sets')).length>=MAX_SETS){toast('Đã đủ '+MAX_SETS+' bài. Hãy xoá bớt một bài.');return}
     const hg=q=>q.g>=0,payload=JSON.stringify({M:d.M.map(q=>{const tb=q.tbl&&q.tbl.length?tblPack(q.tbl):0;return tb||hg(q)?[q.t,q.o,q.c,tb||[],...(hg(q)?[q.g]:[])]:[q.t,q.o,q.c]}),T:d.T.map(q=>({stem:q.stem||'',...(q.tbl&&q.tbl.length?{tbl:tblPack(q.tbl)}:{}),...(hg(q)?{g:q.g}:{}),s:q.s.map(s=>[s.t,s.v?1:0])})),...(d.G&&d.G.length?{G:d.G}:{})});
     if(payload.length>230000){toast('File quá lớn để lưu. Hãy chia nhỏ đề.');return}
     const code=await newCode();
