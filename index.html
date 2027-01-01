@@ -1452,6 +1452,28 @@ button.dg:hover{background:rgba(255,59,92,.22);box-shadow:inset 0 0 14px rgba(25
 </div>
 <!-- ============ MÀN HÌNH KẾT QUẢ (sau khi nộp bài) ============ -->
 <div id="result" class="hide"><div class="rcard" id="rcard"></div></div>
+<style id="ea-css">
+/* ---------- Sửa đáp án bài đã đăng ---------- */
+html.ea-lock,html.ea-lock body{overflow:hidden!important}
+#ea{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:12px;background:rgba(0,5,15,.82);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}
+#ea.on{display:grid}
+#ea .eab{width:min(880px,100%);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:10px;min-height:0;padding:14px;background:rgba(3,14,28,.98);border:1px solid var(--cy);border-radius:8px;box-shadow:0 0 36px rgba(0,240,255,.35),inset 0 0 28px rgba(0,240,255,.05)}
+#ea .eah{display:flex;gap:10px;align-items:flex-start;justify-content:space-between}
+#ea .eah h3{margin:0;font-family:var(--hd);overflow-wrap:anywhere}
+#ea .eah p{margin:2px 0 0}
+#ea .eal{display:grid;gap:8px;min-height:0;overflow:auto;padding-right:4px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;align-content:start}
+#ea .eaf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+#ea .eaf .sp{flex:1}
+#ea .eaw{margin:0}
+.pq.chg{border-color:var(--am);background:rgba(255,184,0,.07)}
+.pq .eachg{margin:4px 0 0;color:var(--am);font-family:var(--mono);font-size:.76rem}
+</style>
+<div id="ea" role="dialog" aria-modal="true" aria-labelledby="eat"><div class="eab">
+ <div class="eah"><div><h3 id="eat"></h3><p class="mode" id="eai"></p></div><button type="button" id="eax" aria-label="Đóng">✕</button></div>
+ <p class="warn eaw" id="eaw"></p>
+ <div class="eal" id="eal"></div>
+ <div class="eaf"><span class="mode" id="eas"></span><span class="sp"></span><button type="button" id="eaundo">Hoàn tác tất cả</button><button type="button" class="p" id="eaok" disabled>Lưu thay đổi</button></div>
+</div></div>
 <div id="md"><div role="dialog" aria-modal="true"><img id="mimg" alt="Mèo hologram"><p id="mt"></p><div class="in" style="justify-content:center"><button id="mno">Làm tiếp</button><button id="myes" class="p"></button></div></div></div>
 <div id="boot" class="hide" aria-hidden="true"><div class="bootbox"><pre id="bt"></pre><div class="bootbar"><i id="bb"></i></div></div></div>
 <div class="cr cr-fix" data-p="◈ "></div>
@@ -2204,7 +2226,7 @@ d) Việt Nam không giáp biển.</pre>
     <div class="sets">${n?ADM.sets.map(s=>`<div class="sc ${s.open===false?'off':''}"><div class="hl"><span class="stt">${esc(s.title)}</span>${s.open===false?'<span class="tag b">Đã khoá</span>':''}</div>
      <div class="bigcode">${esc(s.code)}</div><p class="mode">${s.nm} trắc nghiệm · ${s.nt} đúng/sai · ${s.mins?s.mins+' phút':'không giới hạn'} · đăng ${fmtD(s.at)} · ${cnt[s.code]||0} lượt làm</p>
      <label class="lbl lblsel"><span>⏱ Thời gian làm bài</span><select data-setmins data-c="${esc(s.code)}">${minOpts(s.mins||0)}</select></label>
-      <div class="racts" style="justify-content:flex-start"><button type="button" data-a="copy" data-c="${esc(s.code)}">Chép mã</button><button type="button" data-a="try" data-c="${esc(s.code)}">Làm thử</button><button type="button" data-a="tog" data-c="${esc(s.code)}">${s.open===false?'Mở lại':'Khoá'}</button><button type="button" data-a="regen" data-c="${esc(s.code)}">Đổi mã</button><button type="button" data-a="del" data-c="${esc(s.code)}">Xoá</button></div></div>`).join(''):'<div class="empty" style="grid-column:1/-1">Chưa có bài nào. Tải file Word lên để tạo mã bài đầu tiên.</div>'}</div>`;
+      <div class="racts" style="justify-content:flex-start"><button type="button" data-a="copy" data-c="${esc(s.code)}">Chép mã</button><button type="button" data-a="try" data-c="${esc(s.code)}">Làm thử</button><button type="button" data-a="ans" data-c="${esc(s.code)}">Sửa đáp án</button><button type="button" data-a="tog" data-c="${esc(s.code)}">${s.open===false?'Mở lại':'Khoá'}</button><button type="button" data-a="regen" data-c="${esc(s.code)}">Đổi mã</button><button type="button" data-a="del" data-c="${esc(s.code)}">Xoá</button></div></div>`).join(''):'<div class="empty" style="grid-column:1/-1">Chưa có bài nào. Tải file Word lên để tạo mã bài đầu tiên.</div>'}</div>`;
     bindUp();drawDrafts();
   }else if(ADM.tab=='res'){
     const codes=[...new Set(ADM.res.map(r=>r.code))];if(ADM.rf!='all'&&!codes.includes(ADM.rf))ADM.rf='all';const rows=ADM.res.filter(r=>ADM.rf=='all'||r.code==ADM.rf).slice(0,300);
@@ -2289,11 +2311,83 @@ async function setAct(a,code){
   try{
     if(a=='copy'){try{await navigator.clipboard.writeText(code);toast('Đã chép mã '+code)}catch(e){toast('Mã bài: '+code)}}
     else if(a=='try'){openSet(s)}
+    else if(a=='ans'){eaOpen(s)}
     else if(a=='tog'){await ST.set('sets/'+code,{...doc,open:s.open===false});await loadAdm()}
     else if(a=='del')ask('Xoá bài "'+s.title+'" (mã '+code+')? Học sinh không vào được bằng mã này nữa.','Xoá bài',async()=>{try{await ST.del('sets/'+code);toast('Đã xoá bài');loadAdm()}catch(e){toast(errMsg(e))}},CATS[1],'Huỷ');
     else if(a=='regen')ask('Đổi mã bài "'+s.title+'"? Mã cũ sẽ không dùng được nữa.','Đổi mã',async()=>{try{const n=await newCode();await ST.set('sets/'+n,{...doc,code:n});await ST.del('sets/'+code);toast('Mã mới: '+n);loadAdm()}catch(e){toast(errMsg(e))}},CATS[4],'Huỷ');
   }catch(e){toast(errMsg(e))}
 }
+/* ---------- Sửa đáp án bài đã đăng (mã bài giữ nguyên) ---------- */
+const EA={code:'',title:'',d:null,o:null,nres:0,busy:false};
+function eaModel(s){
+  let P;try{P=JSON.parse(s.payload)}catch(e){return null}
+  if(!P||!Array.isArray(P.M)||!Array.isArray(P.T))return null;
+  const G=cleanG(P.G),gi=g=>Number.isInteger(g)&&G[g]?g:-1;
+  return{G,
+    M:P.M.map(([t,o,c,tb,g])=>({t:String(t),o:o.map(String),c:Number.isInteger(c)?c:-1,tbl:cleanTbl(tb),g:gi(g)})),
+    T:P.T.map(x=>({stem:x.stem||'',tbl:cleanTbl(x.tbl),g:gi(x.g),s:x.s.map(([t,v])=>({t:String(t),v:!!v}))}))};
+}
+const eaSnap=d=>({m:d.M.map(q=>q.c),t:d.T.map(q=>q.s.map(x=>x.v))});
+function eaDiff(){
+  if(!EA.d)return 0;let n=0;
+  EA.d.M.forEach((q,k)=>{if(q.c!==EA.o.m[k])n++});
+  EA.d.T.forEach((q,k)=>q.s.forEach((x,j)=>{if(x.v!==EA.o.t[k][j])n++}));
+  return n;
+}
+function eaOpen(s){
+  const d=eaModel(s);if(!d){toast('Bài bị lỗi dữ liệu, không mở được');return}
+  EA.code=s.code;EA.title=s.title;EA.d=d;EA.o=eaSnap(d);EA.busy=false;
+  EA.nres=(ADM.res||[]).filter(r=>r.code==s.code).length;
+  $('#eat').textContent='Sửa đáp án · '+s.title;
+  $('#eai').textContent='Mã '+s.code+' · '+d.M.length+' trắc nghiệm · '+d.T.length+' đúng/sai';
+  $('#eaw').textContent=EA.nres?'Đã có '+EA.nres+' lượt làm. Điểm đã lưu của các lượt đó giữ nguyên, chỉ học sinh làm từ lúc bạn lưu trở đi được chấm theo đáp án mới.':'Chưa có học sinh nào làm bài này. Đáp án mới áp dụng ngay sau khi lưu.';
+  $('#ea').classList.add('on');document.documentElement.classList.add('ea-lock');
+  eaRender();$('#eal').scrollTop=0;$('#eax').focus();
+}
+function eaRender(){
+  if(!EA.d)return;
+  const L=$('#eal'),top=L.scrollTop,d=EA.d,o=EA.o,n=eaDiff();
+  const mh=d.M.map((q,k)=>{const chg=q.c!==o.m[k];
+    return `${pvGrp(d,q,k)}<div class="pq ${chg?'chg':''}">${pvStem(q,0,k+1)}${q.o.map((t,j)=>`<div class="pl ${q.c==j?'ok':''}"><button type="button" data-ep="m" data-k="${k}" data-j="${j}" class="${q.c==j?'on':''}" aria-pressed="${q.c==j}">${'ABCD'[j]}</button><span>${esc(t)}</span></div>`).join('')}${chg?`<p class="eachg">Đã sửa · đáp án cũ: ${o.m[k]>=0?'ABCD'[o.m[k]]:'chưa có'}</p>`:''}</div>`}).join('');
+  const th=d.T.map((q,k)=>{const diff=q.s.map((x,j)=>x.v!==o.t[k][j]?'abcde'[j]:'').filter(Boolean);
+    return `${pvGrp(d,q,d.M.length+k,1)}<div class="pq ${diff.length?'chg':''}">${pvStem(q,1,d.M.length+k+1)}${q.s.map((x,j)=>`<div class="pl"><span>${'abcde'[j]}) ${esc(x.t)}</span><button type="button" data-ep="t" data-k="${k}" data-j="${j}" data-v="1" class="${x.v===true?'on':''}" aria-pressed="${x.v===true}">Đúng</button><button type="button" data-ep="t" data-k="${k}" data-j="${j}" data-v="0" class="${x.v===false?'on':''}" aria-pressed="${x.v===false}">Sai</button></div>`).join('')}${diff.length?`<p class="eachg">Đã sửa ý: ${diff.join(', ')}</p>`:''}</div>`}).join('');
+  L.innerHTML=mh+th;fitTables(L);L.scrollTop=top;
+  $('#eas').textContent=n?'Đã sửa '+n+' đáp án':'Chưa sửa gì';
+  $('#eaok').disabled=!n||EA.busy;$('#eaundo').disabled=!n||EA.busy;
+}
+function eaClose(force){
+  if(EA.busy)return;
+  const go=()=>{$('#ea').classList.remove('on');document.documentElement.classList.remove('ea-lock');EA.d=null;EA.o=null};
+  const n=eaDiff();
+  if(!force&&n)ask('Bỏ '+n+' đáp án đã sửa nhưng chưa lưu?','Bỏ thay đổi',go,CATS[1],'Quay lại sửa');else go();
+}
+function eaSave(){
+  const n=eaDiff();if(!n||EA.busy)return;const code=EA.code;
+  ask('Lưu '+n+' đáp án đã sửa cho bài "'+EA.title+'" (mã '+code+')? Mã bài giữ nguyên.'+(EA.nres?' '+EA.nres+' lượt làm trước đó vẫn giữ điểm cũ.':''),'Lưu đáp án',async()=>{
+    EA.busy=true;eaRender();
+    try{
+      const fresh=await ST.get('sets/'+code);
+      if(!fresh)throw new Error('Không tìm thấy bài này nữa (có thể đã bị xoá hoặc đổi mã).');
+      const {id,...doc}=fresh;let P;
+      try{P=JSON.parse(doc.payload)}catch(e){throw new Error('Bài bị lỗi dữ liệu, không lưu được.')}
+      if(P.M.length!=EA.d.M.length||P.T.length!=EA.d.T.length)throw new Error('Đề đã thay đổi ở nơi khác. Hãy đóng rồi mở lại để sửa.');
+      EA.d.M.forEach((q,k)=>{if(q.c!==EA.o.m[k])P.M[k][2]=q.c});
+      EA.d.T.forEach((q,k)=>q.s.forEach((x,j)=>{if(x.v!==EA.o.t[k][j])P.T[k].s[j][1]=x.v?1:0}));
+      await ST.set('sets/'+code,{...doc,payload:JSON.stringify(P)});
+      EA.busy=false;eaClose(true);toast('Đã lưu '+n+' đáp án. Mã bài vẫn là '+code);await loadAdm();
+    }catch(er){EA.busy=false;eaRender();toast(errMsg(er))}
+  },CATS[4],'Xem lại');
+}
+$('#eal').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-ep]');if(!b||EA.busy||!EA.d)return;
+  const k=+b.dataset.k,j=+b.dataset.j;
+  if(b.dataset.ep=='m')EA.d.M[k].c=j;else EA.d.T[k].s[j].v=b.dataset.v=='1';
+  eaRender();
+});
+$('#eax').onclick=()=>eaClose();
+$('#eaok').onclick=eaSave;
+$('#eaundo').onclick=()=>{if(!EA.d||EA.busy)return;EA.d.M.forEach((q,k)=>q.c=EA.o.m[k]);EA.d.T.forEach((q,k)=>q.s.forEach((x,j)=>x.v=EA.o.t[k][j]));eaRender()};
+addEventListener('keydown',e=>{if(e.key=='Escape'&&$('#ea').classList.contains('on')&&!$('#md').classList.contains('on')){e.preventDefault();eaClose()}});
 /* ---------- Xóa kết quả (có hộp xác nhận) ---------- */
 function delRes(ids,msg,after){if(!ids.length)return;
   const adm=ME&&ME.role=='admin',flag=adm?'hideAdm':'hideStu',src=adm?(ADM.res||[]):(window.SH||[]);
